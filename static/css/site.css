@@ -1,0 +1,28 @@
+:root {
+    --brand: #3b3fd8;
+    --brand-dark: #2a2db0;
+}
+
+.bg-brand { background-color: var(--brand); }
+.text-brand { color: var(--brand); }
+.bg-brand-soft { background-color: #e6e7fb; color: var(--brand-dark); }
+
+.btn-brand {
+    background-color: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+.btn-brand:hover {
+    background-color: var(--brand-dark);
+    border-color: var(--brand-dark);
+    color: #fff;
+}
+
+.hero {
+    background: linear-gradient(135deg, var(--brand) 0%, #7b4fd8 100%);
+}
+
+.stat-card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
