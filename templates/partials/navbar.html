@@ -26,12 +26,10 @@
                             <i class="bi bi-person-circle me-1"></i>{{ user.username }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            {# TODO: link to profile #}
-                            <li><a class="dropdown-item" href="#">My profile</a></li>
+                            <li><a class="dropdown-item" href="{% url 'profile-detail' %}">My profile</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                {# TODO: action = logout url #}
-                                <form method="post" action="#">
+                                <form method="post" action="{% url 'logout' %}">
                                     {% csrf_token %}
                                     <button type="submit" class="dropdown-item">Log out</button>
                                 </form>
@@ -39,9 +37,8 @@
                         </ul>
                     </li>
                 {% else %}
-                    {# TODO: links to login and register #}
-                    <li class="nav-item"><a class="nav-link" href="#">Log in</a></li>
-                    <li class="nav-item"><a class="btn btn-light btn-sm ms-lg-2 mt-1" href="#">Sign up</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Log in</a></li>
+                    <li class="nav-item"><a class="btn btn-light btn-sm ms-lg-2 mt-1" href="{% url 'register' %}">Sign up</a></li>
                 {% endif %}
             </ul>
         </div>
