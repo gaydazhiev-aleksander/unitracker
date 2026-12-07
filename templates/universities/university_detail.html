@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ university.name }}{% endblock %}
+
+{% block content %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'university-list' %}">Universities</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ university.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="card stat-card mb-4">
+        <div class="card-body p-4 d-flex flex-wrap gap-4 align-items-start">
+            {% if university.logo %}
+                <img src="{{ university.logo.url }}" alt="{{ university.name }} logo" width="96" height="96" class="rounded object-fit-contain bg-white border">
+            {% else %}
+                <div class="rounded bg-brand-soft d-flex align-items-center justify-content-center" style="width:96px;height:96px;">
+                    <i class="bi bi-bank fs-1"></i>
+                </div>
+            {% endif %}
+            <div class="flex-grow-1">
+                <h1 class="h3 mb-1">{{ university.name }}</h1>
+                <div class="text-muted mb-2"><i class="bi bi-geo-alt me-1"></i>{{ university.city }}, {{ university.country }}</div>
+                {% if university.website %}
+                    <a href="{{ university.website }}" target="_blank" rel="noopener noreferrer" class="small">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>{{ university.website|cut:"https://"|cut:"http://" }}
+                    </a>
+                {% endif %}
+                {% if university.description %}
+                    <div class="mt-3">{{ university.description|linebreaks }}</div>
+                {% endif %}
+            </div>
+            {% if perms.universities.change_university or perms.universities.delete_university %}
+                <div class="d-flex gap-2">
+                    {% if perms.universities.change_university %}
+                        <a href="{% url 'university-update' university.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
+                    {% endif %}
+                    {% if perms.universities.delete_university %}
+                        <a href="{% url 'university-delete' university.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Programmes</h2>
+        {% if perms.universities.add_programme %}
+            <a href="{% url 'programme-create' university.pk %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Add programme</a>
+        {% endif %}
+    </div>
+
+    {% if university.programmes.all %}
+        <div class="list-group">
+            {% for programme in university.programmes.all %}
+                <div class="list-group-item p-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <div class="fw-semibold">{{ programme.name }}</div>
+                            <div class="small text-muted">
+                                {{ programme.get_degree_type_display }} · {{ programme.duration_years }} year{{ programme.duration_years|pluralize }}
+                                · Deadline {{ programme.application_deadline|date:"j M Y" }}
+                                {% if programme.statement_char_limit %}· Statement limit {{ programme.statement_char_limit }} characters{% endif %}
+                            </div>
+                            {% for subject in programme.subjects.all %}
+                                <span class="badge text-bg-light border me-1 mt-2">{{ subject.name }}</span>
+                            {% endfor %}
+                            {% if programme.entry_requirements %}
+                                <div class="small mt-2">{{ programme.entry_requirements|truncatewords:30 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="text-end">
+                            {% include 'partials/deadline_badge.html' with deadline=programme.application_deadline %}
+                            {% if perms.universities.change_programme or perms.universities.delete_programme %}
+                                <div class="mt-2 d-flex gap-1 justify-content-end">
+                                    {% if perms.universities.change_programme %}
+                                        <a href="{% url 'programme-update' programme.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                    {% endif %}
+                                    {% if perms.universities.delete_programme %}
+                                        <a href="{% url 'programme-delete' programme.pk %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted">No programmes listed yet.</p>
+    {% endif %}
+{% endblock %}

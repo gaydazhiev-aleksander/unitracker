@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Universities{% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 mb-0">Universities</h1>
+            <p class="text-muted mb-0">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }}</p>
+        </div>
+        {% if perms.universities.add_university %}
+            <a href="{% url 'university-create' %}" class="btn btn-brand">
+                <i class="bi bi-plus-lg me-1"></i>Add university
+            </a>
+        {% endif %}
+    </div>
+
+    <form method="get" class="card stat-card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                {% for field in filter_form %}
+                    <div class="col-md-6 col-lg">
+                        <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                    </div>
+                {% endfor %}
+                <div class="col-lg-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-brand"><i class="bi bi-funnel me-1"></i>Apply</button>
+                    <a href="{% url 'university-list' %}" class="btn btn-outline-secondary">Reset</a>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    {% if universities %}
+        <div class="row g-4">
+            {% for university in universities %}
+                <div class="col-md-6 col-lg-4">
+                    <a href="{% url 'university-detail' university.pk %}" class="card stat-card h-100 text-decoration-none text-reset">
+                        <div class="card-body d-flex gap-3 align-items-start">
+                            {% if university.logo %}
+                                <img src="{{ university.logo.url }}" alt="{{ university.name }} logo" width="56" height="56" class="rounded object-fit-contain bg-white border">
+                            {% else %}
+                                <div class="rounded bg-brand-soft d-flex align-items-center justify-content-center flex-shrink-0" style="width:56px;height:56px;">
+                                    <i class="bi bi-bank fs-4"></i>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <h2 class="h6 fw-bold mb-1">{{ university.name }}</h2>
+                                <div class="small text-muted mb-2"><i class="bi bi-geo-alt me-1"></i>{{ university.city }}, {{ university.country }}</div>
+                                <span class="badge bg-brand-soft">{{ university.programme_count }} programme{{ university.programme_count|pluralize }}</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+        {% include 'partials/pagination.html' %}
+    {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-search fs-1 d-block mb-2"></i>
+            No universities match your filters.
+        </div>
+    {% endif %}
+{% endblock %}

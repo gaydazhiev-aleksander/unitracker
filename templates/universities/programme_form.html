@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Edit programme{% else %}Add programme{% endif %}{% endblock %}
+
+{% block content %}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'university-list' %}">Universities</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'university-detail' university.pk %}">{{ university.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{% if object %}Edit programme{% else %}Add programme{% endif %}</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card stat-card">
+                <div class="card-body p-4">
+                    <h1 class="h3 mb-4">{% if object %}Edit {{ object.name }}{% else %}Add programme{% endif %}</h1>
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% include 'partials/form_fields.html' %}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-brand">{% if object %}Save changes{% else %}Add programme{% endif %}</button>
+                            <a href="{% url 'university-detail' university.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
