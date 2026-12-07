@@ -1,10 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
-</head>
-<body>
-$END$
-</body>
-</html>
+{% load unitracker_tags %}
+{% with days=deadline|days_until %}
+    {% if days is None %}
+        <span class="badge text-bg-light">No deadline</span>
+    {% elif days < 0 %}
+        <span class="badge text-bg-secondary">Closed</span>
+    {% elif days == 0 %}
+        <span class="badge text-bg-danger">Due today</span>
+    {% elif days <= 14 %}
+        <span class="badge text-bg-danger">{{ days }} day{{ days|pluralize }} left</span>
+    {% else %}
+        <span class="badge bg-brand-soft">{{ days }} days left</span>
+    {% endif %}
+{% endwith %}
