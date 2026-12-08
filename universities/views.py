@@ -18,7 +18,7 @@ class UniversityListView(ListView):
     def get_queryset(self):
         queryset = University.objects.annotate(
             programme_count=Count('programmes', distinct=True),
-        )
+        ).order_by('name')
 
         self.filter_form = UniversityFilterForm(self.request.GET or None)
 
