@@ -72,8 +72,8 @@ UniTracker is a Django web application for students applying to university. Stud
 
 | Role | Username | Password |
 |---|---|---|
-| Student | `demo_student` | 'randompass1' |
-| Mentor | `demo_mentor` | 'randompass1' |
+| Student | `demo_student` | `iHaveNoIdea1` |
+| Mentor | `demo_mentor` | `iHaveNoIdea1` |
 
 The student has applications, one of them shared with the mentor, so both views can be tried straight away.
 
