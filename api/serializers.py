@@ -60,6 +60,7 @@ class UniversitySerializer(serializers.ModelSerializer):
 class ApplicationSerializer(serializers.ModelSerializer):
     DUPLICATE_MESSAGE = 'You are already tracking this programme.'
     CLOSED_PROGRAMME_MESSAGE = 'The application deadline for this programme has passed.'
+    PROGRAMME_LOCKED_MESSAGE = "You can't change the programme of an existing application."
 
     programme = serializers.PrimaryKeyRelatedField(
         queryset=Programme.objects.all(),
@@ -92,6 +93,9 @@ class ApplicationSerializer(serializers.ModelSerializer):
 
         if self.instance is None and programme is not None and programme.is_deadline_passed:
             raise serializers.ValidationError({'programme': self.CLOSED_PROGRAMME_MESSAGE})
+
+        if self.instance is not None and 'programme' in attrs and attrs['programme'] != self.instance.programme:
+            raise serializers.ValidationError({'programme': self.PROGRAMME_LOCKED_MESSAGE})
 
         user = self.context['request'].user
 
