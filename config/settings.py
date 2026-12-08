@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'accounts',
     'universities',
     'common',
+    'applications',
 ]
 
 MIDDLEWARE = [

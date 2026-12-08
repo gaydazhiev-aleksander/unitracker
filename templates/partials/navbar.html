@@ -1,3 +1,4 @@
+{% load unitracker_tags %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-brand">
     <div class="container">
         <a class="navbar-brand fw-bold" href="{% url 'home' %}">
@@ -11,11 +12,12 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
-                {# TODO: link to university list #}
-                <li class="nav-item"><a class="nav-link" href="#">Universities</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'university-list' %}">Universities</a></li>
                 {% if user.is_authenticated %}
-                    {# TODO: link to my applications #}
-                    <li class="nav-item"><a class="nav-link" href="#">My applications</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'application-list' %}">My applications</a></li>
+                    {% if user|has_group:'Mentors' %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'application-shared' %}">Shared with me</a></li>
+                    {% endif %}
                 {% endif %}
             </ul>
 

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete application{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card stat-card border-danger">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-3 text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Stop tracking this programme?</h1>
+                    <p>Your application for <strong>{{ object.programme.name }}</strong> at {{ object.programme.university.name }}, including notes and the uploaded statement, will be deleted. This can't be undone.</p>
+                    <form method="post" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">Yes, delete</button>
+                        <a href="{% url 'application-detail' object.pk %}" class="btn btn-outline-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

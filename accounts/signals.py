@@ -19,6 +19,7 @@ def create_profile(sender, instance, created, **kwargs):
 
 def create_groups(sender, **kwargs):
     create_permissions(apps.get_app_config('universities'), verbosity=0)
+    create_permissions(apps.get_app_config('applications'), verbosity=0)
 
     students, _ = Group.objects.get_or_create(name=STUDENTS_GROUP)
     mentors, _ = Group.objects.get_or_create(name=MENTORS_GROUP)
@@ -26,8 +27,15 @@ def create_groups(sender, **kwargs):
     university_permissions = Permission.objects.filter(
         content_type__app_label='universities',
     )
+    application_permissions = Permission.objects.filter(
+        content_type__app_label='applications',
+    )
 
-    mentors.permissions.set(university_permissions)
+    mentors.permissions.set(
+        university_permissions
+        | application_permissions.filter(codename='view_application'),
+    )
     students.permissions.set(
-        university_permissions.filter(codename__startswith='view_'),
+        university_permissions.filter(codename__startswith='view_')
+        | application_permissions,
     )
