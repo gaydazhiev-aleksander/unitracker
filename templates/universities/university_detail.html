@@ -72,16 +72,17 @@
                         </div>
                         <div class="text-end">
                             {% include 'partials/deadline_badge.html' with deadline=programme.application_deadline %}
-                            {% if perms.universities.change_programme or perms.universities.delete_programme %}
-                                <div class="mt-2 d-flex gap-1 justify-content-end">
-                                    {% if perms.universities.change_programme %}
-                                        <a href="{% url 'programme-update' programme.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
-                                    {% endif %}
-                                    {% if perms.universities.delete_programme %}
-                                        <a href="{% url 'programme-delete' programme.pk %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
-                                    {% endif %}
-                                </div>
-                            {% endif %}
+                            <div class="mt-2 d-flex gap-1 justify-content-end">
+                                {% if user.is_authenticated and not programme.is_deadline_passed %}
+                                    <a href="{% url 'application-create' %}?programme={{ programme.pk }}" class="btn btn-sm btn-brand"><i class="bi bi-bookmark-plus me-1"></i>Track</a>
+                                {% endif %}
+                                {% if perms.universities.change_programme %}
+                                    <a href="{% url 'programme-update' programme.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                {% endif %}
+                                {% if perms.universities.delete_programme %}
+                                    <a href="{% url 'programme-delete' programme.pk %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
