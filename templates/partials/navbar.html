@@ -21,14 +21,25 @@
                 {% endif %}
             </ul>
 
-            <ul class="navbar-nav">
+            <ul class="navbar-nav align-items-lg-center">
                 {% if user.is_authenticated %}
+                    <li class="nav-item me-lg-2">
+                        <a class="nav-link position-relative" href="{% url 'notification-list' %}" aria-label="Notifications">
+                            <i class="bi bi-bell fs-5"></i>
+                            {% if unread_notification_count %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ unread_notification_count }}
+                                </span>
+                            {% endif %}
+                        </a>
+                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-person-circle me-1"></i>{{ user.username }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{% url 'profile-detail' %}">My profile</a></li>
+                            <li><a class="dropdown-item" href="{% url 'notification-list' %}">Notifications</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="post" action="{% url 'logout' %}">
