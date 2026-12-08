@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -40,7 +41,7 @@ class ApiTests(TestCase):
             password=TEST_PASSWORD,
         )
 
-        Application.objects.create(
+        self.application = Application.objects.create(
             student=self.owner,
             programme=self.programme,
         )
@@ -89,3 +90,25 @@ class ApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn(ApplicationSerializer.CLOSED_PROGRAMME_MESSAGE, response.json()['programme'])
         self.assertFalse(Application.objects.filter(programme=closed_programme).exists())
+
+    def test_api_cannot_change_programme_of_application(self):
+        other_programme = Programme.objects.create(
+            university=self.university,
+            name='Mathematics',
+            degree_type=Programme.DegreeType.BACHELOR,
+            duration_years=3,
+            application_deadline=timezone.localdate() + timedelta(days=30),
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.patch(
+            reverse('api-application-detail', kwargs={'pk': self.application.pk}),
+            data=json.dumps({'programme': other_programme.pk}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(ApplicationSerializer.PROGRAMME_LOCKED_MESSAGE, response.json()['programme'])
+
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.programme, self.programme)
