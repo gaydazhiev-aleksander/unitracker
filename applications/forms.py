@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import UploadedFile
+from django.utils import timezone
 
 from accounts.signals import MENTORS_GROUP
 from applications.models import Application
@@ -33,13 +34,19 @@ class ApplicationForm(BootstrapFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields['programme'].queryset = Programme.objects.select_related('university')
+        programmes = Programme.objects.select_related('university')
+
         self.fields['shared_with'].queryset = get_user_model().objects.filter(
             groups__name=MENTORS_GROUP,
         )
 
         if self.instance.pk:
+            self.fields['programme'].queryset = programmes
             self.fields['programme'].disabled = True
+        else:
+            self.fields['programme'].queryset = programmes.filter(
+                application_deadline__gte=timezone.localdate(),
+            )
 
     def clean_personal_statement(self):
         statement = self.cleaned_data.get('personal_statement')
