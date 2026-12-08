@@ -233,7 +233,7 @@ Creating a duplicate application for the same programme returns `400` with a val
 ```bash
 python manage.py test
 ```
-23 tests cover registration and groups, profile access, mentor-only university management, duplicate-programme validation, search filtering, owner-only application access, shared mentor access, upload validation and statement analysis, deadline reminders, protected downloads and API permissions.
+28 tests cover registration and groups, profile access, mentor-only university management, duplicate-programme validation, search filtering, owner-only application access, shared mentor access, upload validation and statement analysis, deadline reminders, protected downloads and API permissions.
 
 ---
 
