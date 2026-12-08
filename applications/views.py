@@ -1,10 +1,12 @@
 import os
+from functools import partial
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
@@ -12,6 +14,7 @@ from django.views.generic import ListView, DetailView, CreateView, UpdateView, D
 from accounts.signals import MENTORS_GROUP
 from applications.forms import ApplicationForm
 from applications.models import Application
+from applications.tasks import analyze_statement
 
 
 class StudentApplicationsMixin(LoginRequiredMixin):
@@ -31,6 +34,12 @@ class VisibleApplicationsMixin(LoginRequiredMixin):
             .select_related('programme__university', 'student')
             .distinct()
         )
+
+
+class StatementAnalysisMixin:
+    def schedule_statement_analysis(self, form):
+        if 'personal_statement' in form.changed_data:
+            transaction.on_commit(partial(analyze_statement.delay, self.object.pk))
 
 
 class ApplicationListView(StudentApplicationsMixin, ListView):
@@ -90,7 +99,7 @@ class ApplicationDetailView(VisibleApplicationsMixin, DetailView):
         return context
 
 
-class ApplicationCreateView(LoginRequiredMixin, CreateView):
+class ApplicationCreateView(LoginRequiredMixin, StatementAnalysisMixin, CreateView):
     form_class = ApplicationForm
     template_name = 'applications/application_form.html'
 
@@ -109,17 +118,21 @@ class ApplicationCreateView(LoginRequiredMixin, CreateView):
         return initial
 
     def form_valid(self, form):
-        messages.success(self.request, f'You are now tracking {form.instance.programme}.')
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        self.schedule_statement_analysis(form)
+        messages.success(self.request, f'You are now tracking {self.object.programme}.')
+        return response
 
 
-class ApplicationUpdateView(StudentApplicationsMixin, UpdateView):
+class ApplicationUpdateView(StudentApplicationsMixin, StatementAnalysisMixin, UpdateView):
     form_class = ApplicationForm
     template_name = 'applications/application_form.html'
 
     def form_valid(self, form):
+        response = super().form_valid(form)
+        self.schedule_statement_analysis(form)
         messages.success(self.request, 'Application updated.')
-        return super().form_valid(form)
+        return response
 
 
 class ApplicationDeleteView(StudentApplicationsMixin, DeleteView):
@@ -144,3 +157,27 @@ class StatementDownloadView(VisibleApplicationsMixin, View):
             as_attachment=True,
             filename=os.path.basename(application.personal_statement.name),
         )
+
+
+class NotificationListView(LoginRequiredMixin, ListView):
+    template_name = 'applications/notification_list.html'
+    context_object_name = 'notifications'
+
+    def get_queryset(self):
+        return self.request.user.notifications.select_related(
+            'application__programme__university',
+        )
+
+
+class MarkNotificationsReadView(LoginRequiredMixin, View):
+    http_method_names = ['post']
+
+    def post(self, request):
+        updated = request.user.notifications.filter(is_read=False).update(is_read=True)
+
+        if updated:
+            messages.success(request, 'All notifications marked as read.')
+        else:
+            messages.info(request, 'You have no unread notifications.')
+
+        return redirect('notification-list')
