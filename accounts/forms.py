@@ -6,6 +6,8 @@ from common.forms import BootstrapFormMixin
 
 
 class RegisterForm(BootstrapFormMixin, UserCreationForm):
+    DUPLICATE_EMAIL_MESSAGE = 'An account with this email already exists.'
+
     class Meta(UserCreationForm.Meta):
         model = AppUser
         fields = ('username', 'email')
@@ -25,6 +27,14 @@ class RegisterForm(BootstrapFormMixin, UserCreationForm):
 
         self.fields['password2'].label = 'Confirm password'
         self.fields['password2'].widget.attrs['placeholder'] = 'Repeat the password'
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip().lower()
+
+        if AppUser.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(self.DUPLICATE_EMAIL_MESSAGE)
+
+        return email
 
 
 class LoginForm(BootstrapFormMixin, AuthenticationForm):

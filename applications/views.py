@@ -146,17 +146,23 @@ class ApplicationDeleteView(StudentApplicationsMixin, DeleteView):
 
 
 class StatementDownloadView(VisibleApplicationsMixin, View):
+    MISSING_FILE_MESSAGE = 'This file is no longer available. Please upload it again.'
+
     def get(self, request, pk):
         application = get_object_or_404(self.get_queryset(), pk=pk)
 
         if not application.personal_statement:
             raise Http404('This application has no personal statement.')
 
-        return FileResponse(
-            application.personal_statement.open('rb'),
-            as_attachment=True,
-            filename=os.path.basename(application.personal_statement.name),
-        )
+        try:
+            return FileResponse(
+                application.personal_statement.open('rb'),
+                as_attachment=True,
+                filename=os.path.basename(application.personal_statement.name),
+            )
+        except FileNotFoundError:
+            messages.error(request, self.MISSING_FILE_MESSAGE)
+            return redirect(application.get_absolute_url())
 
 
 class NotificationListView(LoginRequiredMixin, ListView):

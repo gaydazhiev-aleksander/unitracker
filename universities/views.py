@@ -1,12 +1,31 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count, Q, ProtectedError
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 
 from universities.forms import UniversityForm, ProgrammeForm, UniversityFilterForm
 from universities.models import University, Programme
+
+
+class UniversityOwnerMixin:
+    @staticmethod
+    def can_manage(user, university):
+        return user.is_superuser or university.created_by_id == user.pk
+
+    def get_owned_universities(self):
+        if self.request.user.is_superuser:
+            return University.objects.all()
+        return University.objects.filter(created_by=self.request.user)
+
+    def get_owned_programmes(self):
+        programmes = Programme.objects.select_related('university')
+
+        if self.request.user.is_superuser:
+            return programmes
+        return programmes.filter(university__created_by=self.request.user)
 
 
 class UniversityListView(ListView):
@@ -53,6 +72,12 @@ class UniversityDetailView(DetailView):
     context_object_name = 'university'
     queryset = University.objects.prefetch_related('programmes__subjects')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['can_manage'] = user.is_authenticated and UniversityOwnerMixin.can_manage(user, self.object)
+        return context
+
 
 class UniversityCreateView(PermissionRequiredMixin, CreateView):
     permission_required = 'universities.add_university'
@@ -65,32 +90,47 @@ class UniversityCreateView(PermissionRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class UniversityUpdateView(PermissionRequiredMixin, UpdateView):
+class UniversityUpdateView(PermissionRequiredMixin, UniversityOwnerMixin, UpdateView):
     permission_required = 'universities.change_university'
-    model = University
     form_class = UniversityForm
     template_name = 'universities/university_form.html'
+
+    def get_queryset(self):
+        return self.get_owned_universities()
 
     def form_valid(self, form):
         messages.success(self.request, f'{form.instance.name} was updated.')
         return super().form_valid(form)
 
 
-class UniversityDeleteView(PermissionRequiredMixin, DeleteView):
+class UniversityDeleteView(PermissionRequiredMixin, UniversityOwnerMixin, DeleteView):
     permission_required = 'universities.delete_university'
-    model = University
     template_name = 'universities/university_confirm_delete.html'
     context_object_name = 'university'
     success_url = reverse_lazy('university-list')
+    PROTECTED_MESSAGE = "This university can't be deleted because students are tracking its programmes."
+
+    def get_queryset(self):
+        return self.get_owned_universities()
 
     def form_valid(self, form):
+        try:
+            response = super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, self.PROTECTED_MESSAGE)
+            return redirect(self.object.get_absolute_url())
+
         messages.success(self.request, f'{self.object.name} was deleted.')
-        return super().form_valid(form)
+        return response
 
 
 class UniversityContextMixin:
     def dispatch(self, request, *args, **kwargs):
         self.university = get_object_or_404(University, pk=kwargs['university_pk'])
+
+        if request.user.is_authenticated and not UniversityOwnerMixin.can_manage(request.user, self.university):
+            raise PermissionDenied
+
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -117,11 +157,13 @@ class ProgrammeCreateView(PermissionRequiredMixin, UniversityContextMixin, Creat
         return super().form_valid(form)
 
 
-class ProgrammeUpdateView(PermissionRequiredMixin, UpdateView):
+class ProgrammeUpdateView(PermissionRequiredMixin, UniversityOwnerMixin, UpdateView):
     permission_required = 'universities.change_programme'
     form_class = ProgrammeForm
     template_name = 'universities/programme_form.html'
-    queryset = Programme.objects.select_related('university')
+
+    def get_queryset(self):
+        return self.get_owned_programmes()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -136,11 +178,14 @@ class ProgrammeUpdateView(PermissionRequiredMixin, UpdateView):
         return super().form_valid(form)
 
 
-class ProgrammeDeleteView(PermissionRequiredMixin, DeleteView):
+class ProgrammeDeleteView(PermissionRequiredMixin, UniversityOwnerMixin, DeleteView):
     permission_required = 'universities.delete_programme'
     template_name = 'universities/programme_confirm_delete.html'
     context_object_name = 'programme'
-    queryset = Programme.objects.select_related('university')
+    PROTECTED_MESSAGE = "This programme can't be deleted because students are tracking it."
+
+    def get_queryset(self):
+        return self.get_owned_programmes()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -151,5 +196,11 @@ class ProgrammeDeleteView(PermissionRequiredMixin, DeleteView):
         return self.object.university.get_absolute_url()
 
     def form_valid(self, form):
+        try:
+            response = super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, self.PROTECTED_MESSAGE)
+            return redirect(self.object.university.get_absolute_url())
+
         messages.success(self.request, f'{self.object.name} was deleted.')
-        return super().form_valid(form)
+        return response

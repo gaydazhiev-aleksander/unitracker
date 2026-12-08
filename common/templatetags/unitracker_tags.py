@@ -19,3 +19,11 @@ def has_group(user, group_name):
         return False
 
     return user.groups.filter(name=group_name).exists()
+
+
+@register.filter
+def file_exists(field_file):
+    if not field_file:
+        return False
+
+    return field_file.storage.exists(field_file.name)

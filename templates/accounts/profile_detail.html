@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load unitracker_tags %}
 
 {% block title %}My profile{% endblock %}
 
@@ -8,7 +9,7 @@
             <div class="card stat-card">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center gap-4 mb-4">
-                        {% if profile.avatar %}
+                        {% if profile.avatar|file_exists %}
                             <img src="{{ profile.avatar.url }}" alt="Avatar" class="rounded-circle object-fit-cover" width="96" height="96">
                         {% else %}
                             <div class="rounded-circle bg-brand-soft d-flex align-items-center justify-content-center" style="width:96px;height:96px;">

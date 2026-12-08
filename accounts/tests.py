@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts.forms import ProfileEditForm
+from accounts.forms import ProfileEditForm, RegisterForm
 from accounts.models import Profile
 from accounts.signals import STUDENTS_GROUP, MENTORS_GROUP
 
@@ -41,6 +41,28 @@ class AccountsTests(TestCase):
         self.assertTrue(new_user.groups.filter(name=STUDENTS_GROUP).exists())
         self.assertIn('_auth_user_id', self.client.session)
         self.assertEqual(int(self.client.session['_auth_user_id']), new_user.pk)
+
+    def test_register_rejects_email_in_different_case(self):
+        UserModel.objects.create_user(
+            username='stu',
+            email='stu@x.com',
+            password=TEST_PASSWORD,
+        )
+        users_before = UserModel.objects.count()
+
+        response = self.client.post(
+            reverse('register'),
+            data={
+                'username': 'stu2',
+                'email': 'STU@x.com',
+                'password1': TEST_PASSWORD,
+                'password2': TEST_PASSWORD,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(UserModel.objects.count(), users_before)
+        self.assertIn(RegisterForm.DUPLICATE_EMAIL_MESSAGE, response.context['form'].errors['email'])
 
     def test_profile_page_requires_login(self):
         profile_url = reverse('profile-detail')
