@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from api.serializers import ApplicationSerializer
 from applications.models import Application
 from universities.models import University, Programme
 
@@ -65,3 +66,26 @@ class ApiTests(TestCase):
 
         self.assertEqual(stranger_response.json()['count'], 0)
         self.assertEqual(owner_response.json()['count'], 1)
+
+    def test_api_rejects_closed_programme(self):
+        closed_programme = Programme.objects.create(
+            university=self.university,
+            name='Economics',
+            degree_type=Programme.DegreeType.BACHELOR,
+            duration_years=3,
+            application_deadline=timezone.localdate() - timedelta(days=1),
+        )
+        self.client.force_login(self.stranger)
+
+        response = self.client.post(
+            reverse('api-application-list'),
+            data={
+                'programme': closed_programme.pk,
+                'status': Application.Status.PLANNING,
+            },
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(ApplicationSerializer.CLOSED_PROGRAMME_MESSAGE, response.json()['programme'])
+        self.assertFalse(Application.objects.filter(programme=closed_programme).exists())
