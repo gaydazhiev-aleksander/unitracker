@@ -1,0 +1,104 @@
+from rest_framework import serializers
+
+from applications.models import Application
+from universities.models import Subject, Programme, University
+
+
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = ('name', 'slug')
+
+
+class ProgrammeSerializer(serializers.ModelSerializer):
+    degree_type_display = serializers.CharField(
+        source='get_degree_type_display',
+        read_only=True,
+    )
+    subjects = SubjectSerializer(
+        many=True,
+        read_only=True,
+    )
+    is_deadline_passed = serializers.BooleanField(
+        read_only=True,
+    )
+
+    class Meta:
+        model = Programme
+        fields = (
+            'id',
+            'name',
+            'degree_type',
+            'degree_type_display',
+            'duration_years',
+            'application_deadline',
+            'statement_char_limit',
+            'subjects',
+            'is_deadline_passed',
+        )
+
+
+class UniversitySerializer(serializers.ModelSerializer):
+    programmes = ProgrammeSerializer(
+        many=True,
+        read_only=True,
+    )
+
+    class Meta:
+        model = University
+        fields = (
+            'id',
+            'name',
+            'country',
+            'city',
+            'website',
+            'description',
+            'programmes',
+        )
+
+
+class ApplicationSerializer(serializers.ModelSerializer):
+    DUPLICATE_MESSAGE = 'You are already tracking this programme.'
+
+    programme = serializers.PrimaryKeyRelatedField(
+        queryset=Programme.objects.all(),
+    )
+    programme_name = serializers.CharField(
+        source='programme.__str__',
+        read_only=True,
+    )
+    status_display = serializers.CharField(
+        source='get_status_display',
+        read_only=True,
+    )
+
+    class Meta:
+        model = Application
+        fields = (
+            'id',
+            'programme',
+            'programme_name',
+            'status',
+            'status_display',
+            'notes',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = ('created_at', 'updated_at')
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        programme = attrs.get('programme')
+
+        if programme is None and self.instance is not None:
+            programme = self.instance.programme
+
+        duplicates = Application.objects.filter(student=user, programme=programme)
+
+        if self.instance is not None:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+
+        if duplicates.exists():
+            raise serializers.ValidationError(self.DUPLICATE_MESSAGE)
+
+        return attrs
