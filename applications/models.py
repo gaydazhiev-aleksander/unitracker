@@ -41,6 +41,18 @@ class Application(models.Model):
             ),
         ],
     )
+    statement_char_count = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+    statement_word_count = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+    statement_checked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
     notes = models.TextField(
         blank=True,
     )
@@ -71,3 +83,47 @@ class Application(models.Model):
 
     def get_absolute_url(self):
         return reverse('application-detail', kwargs={'pk': self.pk})
+
+    @property
+    def is_statement_over_limit(self):
+        limit = self.programme.statement_char_limit
+
+        if self.statement_char_count is None or limit is None:
+            return False
+
+        return self.statement_char_count > limit
+
+
+class Notification(models.Model):
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notifications',
+    )
+    application = models.ForeignKey(
+        Application,
+        on_delete=models.CASCADE,
+        related_name='notifications',
+    )
+    days_before = models.PositiveSmallIntegerField()
+    message = models.CharField(
+        max_length=255,
+    )
+    is_read = models.BooleanField(
+        default=False,
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['application', 'days_before'],
+                name='unique_reminder_per_application_and_day',
+            ),
+        ]
+
+    def __str__(self):
+        return self.message
