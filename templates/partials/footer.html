@@ -3,8 +3,8 @@
         <span class="text-muted small">&copy; {% now "Y" %} UniTracker · Track every application from shortlist to offer.</span>
         <ul class="nav small">
             <li class="nav-item"><a class="nav-link px-2 text-muted" href="{% url 'home' %}">Home</a></li>
-            {# TODO: link to university list #}
-            <li class="nav-item"><a class="nav-link px-2 text-muted" href="#">Universities</a></li>
+            <li class="nav-item"><a class="nav-link px-2 text-muted" href="{% url 'university-list' %}">Universities</a></li>
+            <li class="nav-item"><a class="nav-link px-2 text-muted" href="{% url 'api-root' %}">API</a></li>
         </ul>
     </div>
 </footer>
